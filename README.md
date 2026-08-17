@@ -97,17 +97,6 @@ Or deploy interactively via the Azure Portal's "Deploy a custom template" flow, 
 
 Full parameter reference with types and constraints: [`docs/arm-template-deep-dive.md`](docs/arm-template-deep-dive.md#parameters-inputs)
 
-## Known Gaps (documented, not yet fixed)
-
-Captured directly from the template's own review notes:
-
-- `osVersion` allows `custom` but there's no matching branch to actually consume `customImageURN` — selecting it currently fails deployment.
-- The Public IP resource's `apiVersion` is resolved dynamically via `providers(...).apiVersions[0]`, which makes deployments non-deterministic across time; pinning to a fixed date is recommended.
-- A few variables (`wad*` diagnostics strings, `fileUris`, `avExtensionName`) are defined but unused in the current Linux path.
-- `KeyVaultName` / `KeyVaultRG` parameters exist but aren't yet wired into an actual Key Vault reference for secret sourcing.
-
-Full list with suggested fixes: [`docs/arm-template-deep-dive.md`](docs/arm-template-deep-dive.md#gaps--improvements)
-
 ## Tech Stack
 
 - **Azure Resource Manager (ARM) JSON templates**
