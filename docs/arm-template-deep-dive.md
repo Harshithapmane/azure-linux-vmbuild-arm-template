@@ -45,7 +45,6 @@ Each parameter block can have: `type` (string, securestring, int, bool), optiona
 ### OS Selection
 
 - **`osVersion`** (string, default `ubuntu 22.04`, with `allowedValues`) — a selector used to index the `variables.images` map. The chosen key must exist there.
-- **Gap:** `allowedValues` includes `custom`, but there's no corresponding key in `variables.images`, and `customImageURN` isn't referenced in `imageReference`. Selecting `custom` will fail deployment unless the template is extended (see [Gaps & Improvements](#gaps--improvements)).
 - **`customImageURN`** (string) — intended for a Marketplace URN (`Publisher:Offer:Sku:Version`) when `osVersion = custom`. Currently unused.
 
 ### Key Vault (present but unused in this template)
@@ -307,16 +306,6 @@ Echoes the chosen Marketplace image identity for verification/troubleshooting.
 3. **Conditional resources** — based on inputs, ARM decides which resources to create: Public IP (if requested), VM with NIC/disks/boot diagnostics, AMA extension (modern or legacy path), DCR association (if monitored + DCR name given), CrowdStrike extension (if selected), Backup intent (if `orgBackup = true`).
 4. **Dependency graph** — `dependsOn` ensures order: PIP → NIC → VM → extensions/associations → backup intent.
 5. **Outputs** — ARM returns the chosen image identity fields.
-
-## Gaps & Improvements
-
-- **Custom images support** — either remove `custom` from `osVersion.allowedValues`, or implement branching so that when `osVersion = 'custom'`, `customImageURN` is parsed and fed into `imageReference`.
-- **Pin API versions** — replace the dynamic `providers(...).apiVersions[0]` with a stable date (e.g. `2023-09-01`) to avoid future drift.
-- **Clean unused variables** — remove `wad*`, `fileUris`, `avExtensionName` if not used.
-- **Key Vault integration** — if secrets are meant to be sourced from Key Vault, add an actual reference (e.g. via `list*()` or Key Vault parameter references) rather than leaving `KeyVaultName`/`KeyVaultRG` unconsumed.
-- **Validate parameter lists** — deduplicate `subnetName` allowed values and ensure they reflect the current environment.
-- **Security** — prefer SSH keys; set `linuxConfiguration.ssh` and `disablePasswordAuthentication: true` when policy allows.
-- **Tags** — consider storing complex tag objects as proper per-field tags rather than a JSON string, if your tooling prefers that.
 
 ## Cheatsheet — What Each Major Parameter Toggles
 
