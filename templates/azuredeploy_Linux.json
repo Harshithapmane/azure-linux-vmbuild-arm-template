@@ -1,0 +1,820 @@
+{
+    "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "adminUsername": {
+            "type": "string",
+            "defaultValue": "azureadmin",
+            "metadata": {
+                "description": "Administrator username for the Virtual Machine."
+            }
+        },
+        "adminPassword": {
+            "type": "securestring",
+            "minLength": 12,
+            "maxLength": 72,
+            "metadata": {
+                "description": "Local password for the Virtual Machine. Must contain at least 12 characters, 1 upper case letter, 1 lower case letter, 1 number, and 1 special character."
+            }
+        },
+        "osVersion": {
+            "type": "string",
+            "defaultValue": "ubuntu 22.04",
+            "allowedValues": [
+                "RHEL 6.10",
+                "RHEL 7.8",
+                "RHEL 7.9",
+                "RHEL 8.1",
+                "RHEL 8.2",
+                "RHEL 8.3",
+                "RHEL 8.4",
+                "RHEL 8.10",
+                "RHEL 9.4",
+                "RHEL 9.6",
+                "ubuntu 18.04",
+                "ubuntu 20.04",
+                "ubuntu 22.04",
+                "ubuntu 24.04",
+                "SUSE Linux 12",
+                "SUSE Linux 15.0",
+                "SUSE Linux 15.x (latest)",
+                "custom"
+            ]
+        },
+        "customImageURN": {
+            "type": "string",
+            "defaultValue": "",
+            "metadata": {
+                "description": "If osVersion = custom OR a specific Marketplace URN is required provide Publisher:Offer:Sku:Version here (Version can be 'latest')."
+            }
+        },
+        "KeyVaultName": {
+            "type": "string",
+            "allowedValues": [
+                "<your-keyvault-name-1>",
+                "<your-keyvault-name-2>",
+                "<your-keyvault-name-3>",
+                "<your-keyvault-name-4>",
+                "<your-keyvault-name-5>",
+                "<your-keyvault-name-6>",
+                "<your-keyvault-name-7>",
+                "<your-keyvault-name-8>",
+                "<your-keyvault-name-9>",
+                "<your-keyvault-name-10>"
+            ],
+            "metadata": {
+                "description": "Name of the Keyvault."
+            }
+        },
+        "KeyVaultRG": {
+            "type": "string",
+            "defaultValue": "<your-maint-rg>",
+            "metadata": {
+                "description": "Resource Group of the Keyvault."
+            }
+        },
+        "orgManaged": {
+            "type": "bool",
+            "defaultValue": true,
+            "metadata": {
+                "description": "tag to indicate whether VM is managed by your organization"
+            }
+        },
+        "orgMonitored": {
+            "type": "bool",
+            "defaultValue": true,
+            "metadata": {
+                "description": "tag to indicate whether VM is monitored by your organization"
+            }
+        },
+        "orgBackup": {
+            "type": "bool",
+            "defaultValue": true,
+            "metadata": {
+                "description": "tag to indicate whether VM is backed up by your organization"
+            }
+        },
+        "orgPatchSchedule": {
+            "type": "string",
+            "defaultValue": "{ \"Required\": \"False\"}",
+            "metadata": {
+                "description": "tag to indicate patch schedule; format for true is { \"Required\": \"True\",\"PatchScheduleName\": \"WindowsMonthly\"}"
+            }
+        },
+        "vmName": {
+            "type": "string",
+            "maxLength": 15,
+            "metadata": {
+                "description": "VM name (max 15 chars)."
+            }
+        },
+        "vmSize": {
+            "type": "string",
+            "metadata": {
+                "description": "The size(T-shirt) for the Virtual Machine."
+            }
+        },
+        "vmLocation": {
+            "type": "string",
+            "metadata": {
+                "description": "Region where the VM will be placed."
+            }
+        },
+        "timeZone": {
+            "type": "string",
+            "defaultValue": "UTC",
+            "allowedValues": [
+                "UTC",
+                "UTC+12",
+                "UTC+13",
+                "UTC-02",
+                "UTC-08",
+                "UTC-09",
+                "UTC-11",
+                "India Standard Time",
+                "GMT Standard Time",
+                "Eastern Standard Time",
+                "Central Standard Time",
+                "W. Europe Standard Time"
+            ],
+            "metadata": {
+                "description": "Specify a valid time zone. (trimmed list for brevity)"
+            }
+        },
+        "dataCollectionRulesName": {
+            "type": "string",
+            "defaultValue": "",
+            "metadata": {
+                "description": "Name of the data collection rule."
+            }
+        },
+        "dataCollectionRuleResourceGroup": {
+            "type": "string",
+            "defaultValue": "<your-maint-rg>",
+            "metadata": {
+                "description": "Resource Group of the data collection rule."
+            }
+        },
+        "OSDiskType": {
+            "type": "string",
+            "defaultValue": "StandardSSD_LRS",
+            "allowedValues": [
+                "Standard_LRS",
+                "StandardSSD_LRS",
+                "Premium_LRS"
+            ],
+            "metadata": {
+                "description": "The storage type of the OS disk."
+            }
+        },
+        "OSDiskSize": {
+            "type": "int",
+            "defaultValue": 128,
+            "allowedValues": [
+                32,
+                64,
+                128
+            ],
+            "metadata": {
+                "description": "The size (in GB) of the OS disk."
+            }
+        },
+        "numberOfDataDisks": {
+            "type": "int",
+            "defaultValue": 0,
+            "minValue": 0,
+            "maxValue": 64,
+            "metadata": {
+                "description": "Number of data disks to create."
+            }
+        },
+        "dataDiskType": {
+            "type": "string",
+            "defaultValue": "StandardSSD_LRS",
+            "allowedValues": [
+                "Standard_LRS",
+                "StandardSSD_LRS",
+                "Premium_LRS"
+            ],
+            "metadata": {
+                "description": "The storage type of the data disk."
+            }
+        },
+        "dataDiskSize": {
+            "type": "int",
+            "defaultValue": 128,
+            "minValue": 1,
+            "maxValue": 32767,
+            "metadata": {
+                "description": "Size of each data disk in GB."
+            }
+        },
+        "dataDiskHostCaching": {
+            "type": "string",
+            "defaultValue": "None",
+            "allowedValues": [
+                "None",
+                "ReadOnly",
+                "ReadWrite"
+            ],
+            "metadata": {
+                "description": "Specifies the caching mechanism for data disks."
+            }
+        },
+        "existingBootDiagStorageResourceGroup": {
+            "type": "string",
+            "metadata": {
+                "description": "Storage account resource group name for the boot diagnostics storage account."
+            }
+        },
+        "existingBootDiagStorageName": {
+            "type": "string",
+            "metadata": {
+                "description": "Storage account name where boot diagnostics will be stored."
+            }
+        },
+        "existingvNetResourceGroup": {
+            "type": "string",
+            "allowedValues": [
+                "ccoe-fra-network-rg",
+                "ccoe-ind-spoke-network-rg",
+                "ccoe-sea-spoke-network-rg",
+                "ccoe-weu-spoke-network07-rg",
+                "ccoe-weu-spoke-network08-rg",
+                "ccoe-eus-spoke-network06-rg",
+                "ccoe-eus-spoke-network07-rg"
+            ],
+            "metadata": {
+                "description": "Resource Group of the Existing Virtual Network."
+            }
+        },
+        "existingvNetName": {
+            "type": "string",
+            "allowedValues": [
+                "ccoe-fra-spoke01-vnet",
+                "ccoe-fra-spoke02-vnet",
+                "ccoe-ind-spoke-vnet01-vnet",
+                "ccoe-ind-spoke-vnet02-vnet",
+                "ccoe-sea-spoke-vnet01-vnet",
+                "ccoe-sea-spoke-vnet02-vnet",
+                "ccoe-weu-spoke07-vnet",
+                "ccoe-weu-spoke08-vnet",
+                "ccoe-eus-spoke06-vnet",
+                "ccoe-eus-spoke07-vnet"
+            ],
+            "metadata": {
+                "description": "Existing Virtual Network that the VM NIC will be attached to. It should be at the same location as the Virtual Machine."
+            }
+        },
+        "subnetName": {
+            "type": "string",
+            "allowedValues": [
+                "sub1",
+                "sub1",
+                "ccoe-ind-spoke-vnet01-vnet-sub1",
+                "ccoe-ind-spoke-vnet02-vnet-sub1",
+                "ccoe-sea-spoke-vnet01-vnet-sub1",
+                "ccoe-sea-spoke-vnet02-vnet-sub1",
+                "ccoe-weu-spoke07-vnet-sub1",
+                "ccoe-weu-spoke07-vnet-sub2",
+                "ccoe-weu-spoke08-vnet-sub1",
+                "ccoe-weu-spoke08-vnet-sub2",
+                "ccoe-eus-spoke06-vnet-sub1",
+                "ccoe-eus-spoke07-vnet-sub1"
+            ],
+            "metadata": {
+                "description": "The Subnet for the Virtual Machine."
+            }
+        },
+        "publicIPRequired": {
+            "type": "string",
+            "allowedValues": [
+                "yes",
+                "no"
+            ],
+            "metadata": {
+                "description": "Does this Virtual Machine need a public IP? (yes/no)"
+            }
+        },
+        "Availability": {
+            "type": "string",
+            "allowedValues": [
+                "No Availability Required",
+                "AvailabilitySet",
+                "AvailabilityZone"
+            ],
+            "defaultValue": "No Availability Required",
+            "metadata": {
+                "description": "Does this Virtual Machine need to join an AvailabilitySet, AvailabilityZone, or neither?"
+            }
+        },
+        "existingAvailabilitySetName": {
+            "type": "string",
+            "defaultValue": "",
+            "metadata": {
+                "description": "Existing Availability Set Name located under the same resource group and location as the Virtual Machine."
+            }
+        },
+        "zone": {
+            "type": "int",
+            "defaultValue": 1,
+            "allowedValues": [
+                1,
+                2,
+                3
+            ],
+            "metadata": {
+                "description": "The number for the availability zone. Allowed values are 1, 2, or 3."
+            }
+        },
+        "workspaceId": {
+            "type": "string",
+            "defaultValue": "",
+            "metadata": {
+                "description": "The OMS workspace Id where the OMS Agent sends log and metric data."
+            }
+        },
+        "workspaceKey": {
+            "type": "string",
+            "defaultValue": "",
+            "metadata": {
+                "description": "The OMS workspace key where the OMS Agent sends log and metric data."
+            }
+        },
+        "orgEPAgent": {
+            "type": "string",
+            "defaultValue": " ",
+            "allowedValues": [
+                "crowdstrike",
+                "azureDefender",
+                "false"
+            ],
+            "metadata": {
+                "description": "Workload/endpoint security agent. Allowed values: crowdstrike, azureDefender, false"
+            }
+        },
+        "csCID": {
+            "defaultValue": "",
+            "type": "string",
+            "metadata": {
+                "description": "Client ID with checksum for Falcon CrowdStrike."
+            }
+        },
+        "existingRecoveryServicesVaultRG": {
+            "defaultValue": "<your-backup-rg>",
+            "type": "string",
+            "metadata": {
+                "description": "Resource Group of the Existing Recovery Services Vault."
+            }
+        },
+        "existingRecoveryServicesVault": {
+            "defaultValue": "<your-backup-vault>",
+            "type": "string",
+            "metadata": {
+                "description": "Recovery services vault name where the VMs will be backed up to."
+            }
+        },
+        "existingBackupPolicy": {
+            "type": "string",
+            "defaultValue": "DefaultPolicy",
+            "allowedValues": [
+                "DefaultPolicy",
+                "gold",
+                "silver",
+                "bronze",
+                "bcrs",
+                "bcs"
+            ],
+            "metadata": {
+                "description": "Backup policy to be used to backup the Virtual Machine."
+            }
+        },
+        "csUninstallPW": {
+            "defaultValue": "",
+            "type": "securestring",
+            "metadata": {
+                "description": "Password from your Key Vault to prevent unauthorized uninstall of Crowdstrike."
+            }
+        },
+        "itso": {
+            "type": "string"
+        },
+        "fso": {
+            "type": "string"
+        },
+        "billingidentifier": {
+            "type": "string"
+        },
+        "backuplevel": {
+            "type": "string",
+            "allowedValues": [
+                "DefaultPolicy",
+                "gold",
+                "silver",
+                "bronze",
+                "bcrs",
+                "bcs"
+            ]
+        },
+        "environmenttype": {
+            "type": "string"
+        },
+        "operator": {
+            "type": "string"
+        },
+        "schedule": {
+            "type": "string",
+            "defaultValue": "24/7"
+        },
+        "updatelevel": {
+            "type": "string",
+            "allowedValues": [
+                "prod",
+                "nonprod",
+                "sunday1"
+            ]
+        }
+    },
+    "variables": {
+        "availabilityZone": "[array(parameters('zone'))]",
+        "availabilitySet": {
+            "id": "[concat('/subscriptions/',subscription().subscriptionId,'/resourceGroups/',toLower(resourceGroup().name),'/providers/Microsoft.Compute/availabilitySets/', parameters('existingAvailabilitySetName'))]"
+        },
+        "wadperfcounters": "<WadCfg> <DiagnosticMonitorConfiguration overallQuotaInMB=\"4096\" xmlns=\"http://schemas.microsoft.com/ServiceHosting/2010/10/DiagnosticsConfiguration\"><PerformanceCounters scheduledTransferPeriod=\"PT1M\"><PerformanceCounterConfiguration counterSpecifier=\"\\Memory\\% Committed Bytes In Use\" sampleRate=\"PT15S\" unit=\"Percent\"><annotation displayName=\"Memory usage\" locale=\"en-us\"/></PerformanceCounterConfiguration><PerformanceCounterConfiguration counterSpecifier=\"\\Memory\\Available Bytes\" sampleRate=\"PT15S\" unit=\"Bytes\"><annotation displayName=\"Memory available\" locale=\"en-us\"/></PerformanceCounterConfiguration><PerformanceCounterConfiguration counterSpecifier=\"\\Memory\\Committed Bytes\" sampleRate=\"PT15S\" unit=\"Bytes\"><annotation displayName=\"Memory committed\" locale=\"en-us\"/></PerformanceCounterConfiguration><PerformanceCounterConfiguration counterSpecifier=\"\\Memory\\Commit Limit\" sampleRate=\"PT15S\" unit=\"Bytes\"><annotation displayName=\"Memory commit limit\" locale=\"en-us\"/></PerformanceCounterConfiguration></PerformanceCounters>",
+        "wadcfgxstart": "[concat(variables('wadperfcounters'), '<Metrics resourceId=\"')]",
+        "wadmetricsresourceid": "[concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name , '/providers/', 'Microsoft.Compute/virtualMachines/')]",
+        "wadcfgxend": "\"><MetricAggregation scheduledTransferPeriod=\"PT1H\"/><MetricAggregation scheduledTransferPeriod=\"PT1M\"/></Metrics></DiagnosticMonitorConfiguration></WadCfg>",
+        "storageAccountId": "[resourceId(parameters('existingBootDiagStorageResourceGroup'), 'Microsoft.Storage/storageAccounts', parameters('existingBootDiagStorageName'))]",
+        "images": {
+            "ubuntu 24.04": {
+                "publisher": "Canonical",
+                "offer": "ubuntu-24_04-lts",
+                "sku": "server",
+                "version": "latest"
+            },
+            "ubuntu 22.04": {
+                "publisher": "Canonical",
+                "offer": "0001-com-ubuntu-server-jammy",
+                "sku": "22_04-lts",
+                "version": "latest"
+            },
+            "ubuntu 20.04": {
+                "publisher": "Canonical",
+                "offer": "0001-com-ubuntu-server-focal",
+                "sku": "20_04-lts",
+                "version": "latest"
+            },
+            "ubuntu 18.04": {
+                "publisher": "Canonical",
+                "offer": "UbuntuServer",
+                "sku": "18.04-LTS",
+                "version": "latest"
+            },
+            "RHEL 6.10": {
+                "publisher": "RedHat",
+                "offer": "RHEL",
+                "sku": "6.10",
+                "version": "latest"
+            },
+            "RHEL 7.8": {
+                "publisher": "RedHat",
+                "offer": "RHEL",
+                "sku": "7.8",
+                "version": "latest"
+            },
+            "RHEL 7.9": {
+                "publisher": "RedHat",
+                "offer": "RHEL",
+                "sku": "7.9",
+                "version": "latest"
+            },
+            "RHEL 8.1": {
+                "publisher": "RedHat",
+                "offer": "RHEL",
+                "sku": "8.1",
+                "version": "latest"
+            },
+            "RHEL 8.2": {
+                "publisher": "RedHat",
+                "offer": "RHEL",
+                "sku": "8.2",
+                "version": "latest"
+            },
+            "RHEL 8.3": {
+                "publisher": "RedHat",
+                "offer": "RHEL",
+                "sku": "8.3",
+                "version": "latest"
+            },
+            "RHEL 8.4": {
+                "publisher": "RedHat",
+                "offer": "RHEL",
+                "sku": "8.4",
+                "version": "latest"
+            },
+            "RHEL 8.10": {
+                "publisher": "RedHat",
+                "offer": "RHEL",
+                "sku": "8.10",
+                "version": "latest"
+            },
+            "RHEL 9.4": {
+                "publisher": "RedHat",
+                "offer": "RHEL",
+                "sku": "9.4",
+                "version": "latest"
+            },
+            "RHEL 9.6": {
+                "publisher": "RedHat",
+                "offer": "RHEL",
+                "sku": "9_6",
+                "version": "latest"
+            },
+            "SUSE Linux 15.0": {
+                "publisher": "SUSE",
+                "offer": "sles-sap",
+                "sku": "15.0",
+                "version": "latest"
+            },
+            "SUSE Linux 12": {
+                "publisher": "SUSE",
+                "offer": "SLES",
+                "sku": "12",
+                "version": "latest"
+            }
+        },
+        "OSDiskName": "[concat(parameters('vmName'), '-osDisk')]",
+        "DataDiskName": "[concat(parameters('vmName'), '-dataDisk')]",
+        "nicName": "[concat(parameters('vmName'),'-Nic')]",
+        "vnetID": "[resourceId(parameters('existingvNetResourceGroup'), 'Microsoft.Network/virtualNetworks', parameters('existingvNetName'))]",
+        "subnetRef": "[concat(variables('vnetID'),'/subnets/', parameters('subnetName'))]",
+        "vmPublicIP": "[concat(parameters('vmName'),'-publicIP')]",
+        "publicIPAddress": {
+            "id": "[concat('/subscriptions/',subscription().subscriptionId,'/resourceGroups/',toLower(resourceGroup().name),'/providers/Microsoft.Network/publicIPAddresses/',variables('vmPublicIP'))]"
+        },
+        "fileUris": "https://yourorgtools.blob.core.windows.net/installers/CrowdStrikeInstallerWithPassword.ps1",
+        "avExtensionName": "/extensions/CrowdStrikeAgent",
+        "backupFabric": "Azure",
+        "v2Vm": "vm;iaasvmcontainerv2;",
+        "isAmaSupported": "[or(contains(parameters('osVersion'),'24.04'), contains(parameters('osVersion'),'22.04'),contains(parameters('osVersion'),'20.04'), contains(parameters('osVersion'),'RHEL 8'), contains(parameters('osVersion'),'RHEL 9'), contains(parameters('osVersion'),'SUSE Linux 15'))]"
+    },
+    "resources": [
+        {
+            "condition": "[equals(parameters('publicIPRequired'),'yes')]",
+            "apiVersion": "[providers('Microsoft.Network','publicIPAddresses').apiVersions[0]]",
+            "type": "Microsoft.Network/publicIPAddresses",
+            "name": "[variables('vmPublicIP')]",
+            "location": "[parameters('vmLocation')]",
+            "sku": {
+                "name": "[if(equals(parameters('Availability'),'AvailabilityZone'), 'Standard', 'Basic')]"
+            },
+            "zones": "[if(equals(parameters('Availability'),'AvailabilityZone'), variables('availabilityZone'), json('null'))]",
+            "properties": {
+                "publicIPAllocationMethod": "[if(equals(parameters('Availability'),'AvailabilityZone'), 'Static', 'Dynamic')]"
+            }
+        },
+        {
+            "apiVersion": "[providers('Microsoft.Network','networkInterfaces').apiVersions[0]]",
+            "type": "Microsoft.Network/networkInterfaces",
+            "name": "[variables('nicName')]",
+            "location": "[parameters('vmLocation')]",
+            "DependsOn": [
+                "[resourceId('Microsoft.Network/publicIPAddresses', variables('vmPublicIP'))]"
+            ],
+            "properties": {
+                "ipConfigurations": [
+                    {
+                        "name": "Prod",
+                        "properties": {
+                            "privateIPAllocationMethod": "Dynamic",
+                            "subnet": {
+                                "id": "[concat(variables('vnetID'), '/subnets/', parameters('subnetName'))]"
+                            },
+                            "publicIPAddress": "[if(equals(parameters('publicIPRequired'),'yes'), variables('publicIPAddress'), json('null'))]"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "apiVersion": "[providers('Microsoft.Compute','virtualMachines').apiVersions[0]]",
+            "type": "Microsoft.Compute/virtualMachines",
+            "name": "[parameters('vmName')]",
+            "location": "[parameters('vmLocation')]",
+            "dependsOn": [
+                "[concat('Microsoft.Network/networkInterfaces/', variables('nicName'))]"
+            ],
+            "zones": "[if(equals(parameters('Availability'),'AvailabilityZone'), variables('availabilityZone'), json('null'))]",
+            "tags": {
+                "orgManaged": "[parameters('orgManaged')]",
+                "orgMonitored": "[parameters('orgMonitored')]",
+                "orgEPAgent": "[parameters('orgEPAgent')]",
+                "orgPatchSchedule": "[parameters('orgPatchSchedule')]",
+                "orgBackup": "[if(equals(parameters('orgBackup'),bool('true')),concat('{\"Required\":\"',parameters('orgBackup'),'\", \"RecoveryVault\":\"',parameters('existingRecoveryServicesVault'),'\", \"BackupPolicy\":\"',parameters('existingBackupPolicy'),'\"}'),concat('{\"Required\":\"',parameters('orgBackup'),'\"}'))]",
+                "orgConfigurationCheck": "",
+                "itso": "[parameters('itso')]",
+                "fso": "[parameters('fso')]",
+                "billingidentifier": "[parameters('billingidentifier')]",
+                "backuplevel": "[parameters('backuplevel')]",
+                "environmenttype": "[parameters('environmenttype')]",
+                "operator": "[parameters('operator')]",
+                "schedule": "[parameters('schedule')]",
+                "updatelevel": "[parameters('updatelevel')]"
+            },
+            "properties": {
+                "availabilitySet": "[if(equals(parameters('Availability'),'AvailabilitySet'), variables('availabilitySet'), json('null'))]",
+                "hardwareProfile": {
+                    "vmSize": "[parameters('vmSize')]"
+                },
+                "osProfile": {
+                    "computerName": "[parameters('vmName')]",
+                    "adminUsername": "[parameters('adminUsername')]",
+                    "adminPassword": "[parameters('adminPassword')]",
+                    "linuxConfiguration": {
+                        "disablePasswordAuthentication": false
+                    }
+                },
+                "storageProfile": {
+                    "imageReference": {
+                        "publisher": "[variables('images')[parameters('osVersion')].publisher]",
+                        "offer": "[variables('images')[parameters('osVersion')].offer]",
+                        "sku": "[variables('images')[parameters('osVersion')].sku]",
+                        "version": "[variables('images')[parameters('osVersion')].version]"
+                    },
+                    "osDisk": {
+                        "name": "[variables('osDiskName')]",
+                        "createOption": "FromImage",
+                        "caching": "ReadWrite",
+                        "diskSizeGB": "[parameters('OSDiskSize')]",
+                        "managedDisk": {
+                            "storageAccountType": "[parameters('OSDiskType')]"
+                        }
+                    },
+                    "copy": [
+                        {
+                            "name": "dataDisks",
+                            "count": "[parameters('numberOfDataDisks')]",
+                            "input": {
+                                "lun": "[copyIndex('dataDisks')]",
+                                "name": "[concat(variables('DataDiskName'), copyIndex('dataDisks'))]",
+                                "createOption": "empty",
+                                "caching": "[parameters('dataDiskHostCaching')]",
+                                "writeAcceleratorEnabled": "false",
+                                "diskSizeGB": "[parameters('dataDiskSize')]",
+                                "managedDisk": {
+                                    "storageAccountType": "[parameters('dataDiskType')]"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "networkProfile": {
+                    "networkInterfaces": [
+                        {
+                            "id": "[resourceId('Microsoft.Network/networkInterfaces',variables('nicName'))]"
+                        }
+                    ]
+                },
+                "diagnosticsProfile": {
+                    "bootDiagnostics": {
+                        "enabled": true,
+                        "storageUri": "[reference(resourceId(parameters('existingBootDiagStorageResourceGroup'), 'Microsoft.Storage/storageAccounts', parameters('existingBootDiagStorageName')), '2024-01-01').primaryEndpoints['blob']]"
+                    }
+                }
+            },
+            "resources": [
+                {
+                    "condition": "[and(variables('isAmaSupported'),equals(parameters('orgMonitored'), bool('true')),not(empty(parameters('dataCollectionRulesName'))))]",
+                    "type": "Microsoft.Compute/virtualMachines/providers/dataCollectionRuleAssociations",
+                    "apiVersion": "2021-04-01",
+                    "name": "[concat(parameters('vmName'), '/Microsoft.Insights/', 'dcrAssoc')]",
+                    "dependsOn": [
+                        "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]",
+                        "[concat('Microsoft.Compute/virtualMachines/', parameters('vmName'), '/extensions/AzureMonitorLinuxAgent')]"
+                    ],
+                    "properties": {
+                        "description": "Association of data collection rule. Deleting this association will break the data collection for this virtual machine.",
+                        "dataCollectionRuleId": "[resourceId(parameters('dataCollectionRuleResourceGroup'), 'Microsoft.Insights/dataCollectionRules', parameters('dataCollectionRulesName'))]"
+                    }
+                },
+                {
+                    "condition": "[variables('isAmaSupported')]",
+                    "name": "[concat(parameters('vmName'), '/AzureMonitorLinuxAgent')]",
+                    "type": "Microsoft.Compute/virtualMachines/extensions",
+                    "location": "[parameters('vmLocation')]",
+                    "apiVersion": "2023-07-01",
+                    "dependsOn": [
+                        "[concat('Microsoft.Compute/virtualMachines/', parameters('vmName'))]"
+                    ],
+                    "properties": {
+                        "publisher": "Microsoft.Azure.Monitor",
+                        "type": "AzureMonitorLinuxAgent",
+                        "typeHandlerVersion": "1.0",
+                        "autoUpgradeMinorVersion": true,
+                        "enableAutomaticUpgrade": true,
+                        "settings": {}
+                    }
+                },
+                {
+                    "condition": "[not(variables('isAmaSupported'))]",
+                    "name": "[concat(parameters('vmName'), '/AzureMonitorLinuxAgentLegacy')]",
+                    "type": "Microsoft.Compute/virtualMachines/extensions",
+                    "location": "[parameters('vmLocation')]",
+                    "apiVersion": "2023-07-01",
+                    "dependsOn": [
+                        "[concat('Microsoft.Compute/virtualMachines/', parameters('vmName'))]"
+                    ],
+                    "properties": {
+                        "publisher": "Microsoft.Azure.Monitor",
+                        "type": "AzureMonitorLinuxAgent",
+                        "typeHandlerVersion": "1.0",
+                        "autoUpgradeMinorVersion": true,
+                        "enableAutomaticUpgrade": true,
+                        "settings": {
+                            "workspaceId": "[parameters('workspaceId')]"
+                        },
+                        "protectedSettings": {
+                            "workspaceKey": "[parameters('workspaceKey')]"
+                        }
+                    }
+                },
+                {
+                    "condition": "[equals(parameters('orgEPAgent'),'crowdstrike')]",
+                    "name": "[concat(parameters('vmName'), '/CrowdStrikeAgent')]",
+                    "type": "Microsoft.Compute/virtualMachines/extensions",
+                    "apiVersion": "2023-07-01",
+                    "location": "[parameters('vmLocation')]",
+                    "dependsOn": [
+                        "[concat('Microsoft.Compute/virtualMachines/', parameters('vmName'))]"
+                    ],
+                    "properties": {
+                        "publisher": "Microsoft.Compute",
+                        "type": "CustomScriptExtension",
+                        "typeHandlerVersion": "1.7",
+                        "autoUpgradeMinorVersion": true,
+                        "settings": {
+                            "fileUris": [
+                                "https://yourorgtools.blob.core.windows.net/installers/CrowdStrikeInstallerWithPassword.ps1"
+                            ]
+                        },
+                        "protectedSettings": {
+                            "commandToExecute": "[concat('bash -c \"curl -sSL https://yourorgtools.blob.core.windows.net/installers/linux-crowdstrike-installer.sh | sudo bash -s -- -cid ', parameters('csCID'), ' -pw ', parameters('csUninstallPW'), '\"')]"
+                        }
+                    }
+                },
+                {
+                    "condition": "[equals(parameters('orgBackup'),bool('true'))]",
+                    "apiVersion": "2023-07-01",
+                    "name": "[concat(parameters('vmName'), '-' , 'BackupIntent')]",
+                    "type": "Microsoft.Resources/deployments",
+                    "resourceGroup": "[parameters('existingRecoveryServicesVaultRG')]",
+                    "properties": {
+                        "mode": "Incremental",
+                        "template": {
+                            "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                            "contentVersion": "1.0.0.0",
+                            "resources": [
+                                {
+                                    "name": "[concat(parameters('existingRecoveryServicesVault'), '/', variables('backupFabric'), '/', variables('v2Vm'),resourceGroup().name,';', parameters('vmName'))]",
+                                    "apiVersion": "2024-10-01",
+                                    "type": "Microsoft.RecoveryServices/vaults/backupFabrics/backupProtectionIntent",
+                                    "properties": {
+                                        "friendlyName": "[concat(parameters('vmName'), 'BackupIntent')]",
+                                        "protectionIntentItemType": "AzureResourceItem",
+                                        "policyId": "[resourceId(parameters('existingRecoveryServicesVaultRG'), 'Microsoft.RecoveryServices/vaults/backupPolicies', parameters('existingRecoveryServicesVault'), parameters('existingBackupPolicy'))]",
+                                        "sourceResourceId": "[resourceId(resourceGroup().name, 'Microsoft.Compute/virtualMachines', parameters('vmName'))]"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "dependsOn": [
+                        "[concat('Microsoft.Compute/virtualMachines/', parameters('vmName'))]"
+                    ]
+                }
+            ]
+        }
+    ],
+    "outputs": {
+        "OsVersion": {
+            "type": "string",
+            "value": "[parameters('osVersion')]"
+        },
+        "offer": {
+            "type": "string",
+            "value": "[variables('images')[parameters('osVersion')].offer]"
+        },
+        "publisher": {
+            "type": "string",
+            "value": "[variables('images')[parameters('osVersion')].publisher]"
+        },
+        "sku": {
+            "type": "string",
+            "value": "[variables('images')[parameters('osVersion')].sku]"
+        },
+        "version": {
+            "type": "string",
+            "value": "[variables('images')[parameters('osVersion')].version]"
+        }
+    }
+}
